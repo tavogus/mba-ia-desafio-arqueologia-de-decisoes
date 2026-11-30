@@ -1,0 +1,25 @@
+@startuml horalis-c1
+!include <C4/C4_Context>
+
+LAYOUT_WITH_LEGEND()
+title Horalis - C1 contexto do sistema no HEAD
+
+Person(equipe, "Equipe da clinica", "Recepcao, profissionais e administradores, no navegador")
+Person(paciente, "Paciente", "Marca, consulta e cancela pelo aplicativo")
+
+System(horalis, "Horalis", "Monolito Laravel: painel Blade, API /api/v1 e lembretes")
+
+System_Ext(appPaciente, "Aplicativo do paciente", "Cliente movel fora deste repositorio")
+System_Ext(whatsapp, "WhatsApp Cloud API", "Meta. Template de lembrete")
+System_Ext(twilio, "Twilio", "SMS de fallback do lembrete")
+System_Ext(sentry, "Sentry", "Excecoes nao tratadas")
+
+Rel(equipe, horalis, "Usa o painel")
+Rel(paciente, appPaciente, "Usa")
+Rel(appPaciente, horalis, "Autentica, consulta horarios e gerencia agendamentos", "JSON/HTTP")
+Rel(horalis, whatsapp, "Envia lembrete quando o paciente aceitou", "HTTPS")
+Rel(horalis, twilio, "Envia SMS se o WhatsApp nao aceita ou falha", "HTTPS")
+Rel(horalis, sentry, "Reporta excecoes", "HTTPS")
+
+SHOW_LEGEND()
+@enduml

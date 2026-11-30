@@ -1,0 +1,46 @@
+@startuml horalis-c3
+!include <C4/C4_Component>
+
+LAYOUT_WITH_LEGEND()
+title Horalis - C3 componentes do container da aplicacao (PHP-FPM)
+
+Container(nginx, "Nginx", "nginx 1.27", "Entrada HTTP")
+ContainerDb(postgres, "PostgreSQL", "Postgres 16", "Schema public")
+ContainerDb(redis, "Redis", "Redis 7", "Sessao e cache")
+Container(s3, "Armazenamento de anexos", "API S3", "URL temporaria")
+
+Container_Boundary(app, "Aplicacao") {
+  Component(painel, "Painel", "Blade, Laravel", "Agenda, pacientes, lista de espera e upload")
+  Component(api, "API v1", "Laravel", "Token, horarios, agendamentos, cancelamento e reagendamento")
+  Component(authEquipe, "Autenticacao da equipe", "Sessao Laravel", "E-mail e senha, guard web")
+  Component(authPaciente, "Autenticacao do paciente", "Laravel Sanctum", "Token opaco por dispositivo")
+  Component(tenancy, "Clinica da requisicao", "PHP", "Middleware e escopo global por tenant_id")
+  Component(agenda, "Disponibilidade", "PHP", "Horarios livres e conflito, usado pelo painel e pela API")
+  Component(anexos, "Anexos", "PHP", "Grava no disco s3 e assina URL de 10 minutos")
+  Component(dados, "Acesso a dados", "Eloquent", "Models, cast encrypted de CPF e notas, hash de CPF")
+}
+
+Rel(nginx, painel, "Rotas do painel", "FastCGI")
+Rel(nginx, api, "Rotas /api/v1", "FastCGI")
+
+Rel(painel, authEquipe, "Exige sessao", "chamada interna")
+Rel(painel, tenancy, "Fixa a clinica do usuario", "chamada interna")
+Rel(painel, agenda, "Consulta a grade e marca", "chamada interna")
+Rel(painel, anexos, "Envia e abre anexo", "chamada interna")
+Rel(painel, dados, "Le e grava o painel", "Eloquent")
+
+Rel(api, authPaciente, "Exige Bearer", "chamada interna")
+Rel(api, tenancy, "Fixa a clinica do token", "chamada interna")
+Rel(api, agenda, "Lista horarios e marca", "chamada interna")
+Rel(api, dados, "Le e grava a API", "Eloquent")
+
+Rel(authEquipe, redis, "Guarda a sessao", "Redis")
+Rel(authEquipe, dados, "Le o usuario", "Eloquent")
+Rel(authPaciente, dados, "Le o paciente e grava o token", "Eloquent")
+Rel(tenancy, dados, "Le o tenant", "Eloquent")
+Rel(agenda, dados, "Le agenda, bloqueio e agendamento", "Eloquent")
+Rel(anexos, s3, "Grava o objeto e assina a URL", "HTTP, API S3")
+Rel(dados, postgres, "Persiste", "PostgreSQL")
+
+SHOW_LEGEND()
+@enduml

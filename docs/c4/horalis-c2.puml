@@ -1,0 +1,45 @@
+@startuml horalis-c2
+!include <C4/C4_Container>
+
+LAYOUT_WITH_LEGEND()
+title Horalis - C2 containers do sistema no HEAD
+
+Person(equipe, "Equipe da clinica", "Recepcao, profissionais e administradores")
+Person(paciente, "Paciente", "Usa o aplicativo movel")
+
+System_Ext(appPaciente, "Aplicativo do paciente", "Fora deste repositorio")
+System_Ext(whatsapp, "WhatsApp Cloud API", "graph.facebook.com")
+System_Ext(twilio, "Twilio", "api.twilio.com")
+System_Ext(sentry, "Sentry", "Captura de excecoes")
+
+Container(nginx, "Nginx", "nginx 1.27", "Entra HTTP do painel e da API")
+Container(app, "Aplicacao", "PHP 8.2, Laravel 10, PHP-FPM", "Painel Blade e API /api/v1")
+Container(worker, "Worker", "PHP 8.2, Laravel 10", "queue:work na fila notificacoes e na default")
+Container(scheduler, "Scheduler", "PHP 8.2, Laravel 10", "schedule:work, lembretes a cada 10 minutos")
+ContainerDb(postgres, "PostgreSQL", "Postgres 16", "Schema public, tenant_id")
+ContainerDb(redis, "Redis", "Redis 7", "Fila, cache, lock e sessao")
+Container(s3, "Armazenamento de anexos", "API S3", "Bucket horalis-anexos. No compose, s3mock")
+
+Rel(equipe, nginx, "Abre o painel", "HTTP")
+Rel(paciente, appPaciente, "Usa", "HTTP")
+Rel(appPaciente, nginx, "Chama a API", "JSON/HTTP")
+Rel(nginx, app, "Encaminha PHP", "FastCGI")
+Rel(equipe, s3, "Baixa o anexo pela URL temporaria", "HTTP, API S3")
+
+Rel(app, postgres, "Le e grava", "PostgreSQL")
+Rel(app, redis, "Le e grava sessao e cache", "Redis")
+Rel(app, s3, "Grava o anexo", "HTTP, API S3")
+Rel(app, sentry, "Reporta excecoes do HTTP", "HTTPS")
+
+Rel(scheduler, postgres, "Busca agendamentos a lembrar", "PostgreSQL")
+Rel(scheduler, redis, "Enfileira o job e trava o id", "Redis")
+Rel(scheduler, sentry, "Reporta excecoes do comando", "HTTPS")
+
+Rel(worker, redis, "Consome a fila", "Redis")
+Rel(worker, postgres, "Le o agendamento e marca o envio", "PostgreSQL")
+Rel(worker, whatsapp, "Envia o template", "HTTPS")
+Rel(worker, twilio, "Envia o SMS de fallback", "HTTPS")
+Rel(worker, sentry, "Reporta excecoes do job", "HTTPS")
+
+SHOW_LEGEND()
+@enduml
