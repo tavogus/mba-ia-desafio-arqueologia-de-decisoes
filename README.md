@@ -6,12 +6,12 @@ Este repositório entrega as decisões arquiteturais da Horalis reconstruídas d
 
 | Parte | Caminho |
 |-------|---------|
-| ADRs, em ordem cronológica | [`docs/adrs/ADR-001-monolito-laravel-com-blade.md`](docs/adrs/ADR-001-monolito-laravel-com-blade.md) até [`docs/adrs/ADR-016-whatsapp-principal-com-fallback-sms.md`](docs/adrs/ADR-016-whatsapp-principal-com-fallback-sms.md) |
+| ADRs, em ordem cronológica | [`docs/adrs/ADR-001-monolito-laravel-com-blade.md`](docs/adrs/ADR-001-monolito-laravel-com-blade.md) até [`docs/adrs/ADR-015-whatsapp-principal-com-fallback-sms.md`](docs/adrs/ADR-015-whatsapp-principal-com-fallback-sms.md) |
 | Índice, linha do tempo, grafo e o que não virou ADR | [`docs/adrs/README.md`](docs/adrs/README.md) |
 | HLD do sistema de hoje | [`docs/HLD.md`](docs/HLD.md) |
 | C4 contexto, containers e componentes | [`docs/c4/horalis-c1.puml`](docs/c4/horalis-c1.puml), [`docs/c4/horalis-c2.puml`](docs/c4/horalis-c2.puml), [`docs/c4/horalis-c3.puml`](docs/c4/horalis-c3.puml) |
 
-Ordem de leitura: este arquivo, o índice das ADRs, as ADRs na ordem do número, o HLD e, por último, os três PlantUML. O HLD e o C4 descrevem o mesmo sistema, o do HEAD. Várias ADRs descrevem decisão que já foi substituída ou recusada; o status no topo de cada uma diz qual é qual. `docs/ARQUITETURA.md` é fonte de 2019, não é o retrato atual.
+Ordem de leitura: este arquivo, o índice das ADRs, as ADRs na ordem do número, o HLD e, por último, os três PlantUML. O HLD e o C4 descrevem o mesmo sistema, o do HEAD. Várias ADRs descrevem decisão que já foi substituída; o status no topo de cada uma diz qual é qual. `docs/ARQUITETURA.md` é fonte de 2019, não é o retrato atual.
 
 ## Ferramentas
 
@@ -25,7 +25,7 @@ A compilação dos `.puml` foi conferida com o `plantuml.jar` 1.2024.8 (`java -j
 
 1. Li `contexto/LEIA-ME.md` antes do resto dos rastros. Ele avisa que o material é incompleto, que há decisão sem a conversa, e que mensagem de chat não é ata.
 2. Li as duas atas, o e-mail da DPO, o postmortem e os dois canais do Slack, e só então o `git log` inteiro, do primeiro commit (2019-04-01) ao enunciado. A lista de assuntos saiu da interseção: o que o git muda de estrutura e o que um rastro explica, ou deixa de explicar.
-3. Separei candidato de ADR pela regra dos 3 Es (estrutural, evidente e estável, as três). Upgrade de framework, formatador, número de retry, health check, gzip, tag do Postgres, extração de serviço, lista de espera, classe de e-mail morta, Sentry e o contêiner de scheduler ficaram no índice, com o E que falhou e o hash.
+3. Separei candidato de ADR pela regra dos 3 Es (estrutural, evidente e estável, as três). Upgrade de framework, formatador, número de retry, health check, gzip, tag do Postgres, extração de serviço, lista de espera, classe de e-mail morta, Sentry, o contêiner de scheduler e o teste de Scout com Meilisearch ficaram no índice, com o E que falhou e o hash. O teste de busca entrou primeiro como ADR com status Rejected. A revisão mostrou que não cabe: durou as duas semanas combinadas e os três commits de 6 de junho de 2023 reverteram tudo. Não sobrou código. Falha em estável.
 4. Para cada ADR que ficou, li o diff do commit citado e o arquivo no HEAD ou no commit em que ele existia. Data da ADR é uma data que está num commit ou num rastro citado, dentro da janela entre o primeiro registro e o último commit que implementa a decisão.
 5. Escrevi as ADRs em ordem cronológica, uma decisão por arquivo. Substituição, emenda e dependência foram nos dois lados quando a regra pede os dois (supersede e emenda). O HLD e o C4 foram escritos depois, só com o que o HEAD ainda contém, e linkam a ADR que ainda vale.
 6. Rodei o `-checkonly` nos três níveis antes de encerrar, e um script conferiu cada hash citado com `git cat-file -e` e cada caminho com `git log`.

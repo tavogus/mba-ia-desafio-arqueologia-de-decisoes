@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2020-03-10
-- Relates to: [ADR-005](ADR-005-fila-redis-e-worker-para-lembretes.md), [ADR-007](ADR-007-sms-via-twilio-como-canal-unico.md), [ADR-016](ADR-016-whatsapp-principal-com-fallback-sms.md)
+- Relates to: [ADR-005](ADR-005-fila-redis-e-worker-para-lembretes.md), [ADR-007](ADR-007-sms-via-twilio-como-canal-unico.md), [ADR-015](ADR-015-whatsapp-principal-com-fallback-sms.md)
 
 ## Contexto
 

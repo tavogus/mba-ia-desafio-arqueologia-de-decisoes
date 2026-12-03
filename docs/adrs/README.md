@@ -1,6 +1,6 @@
 # Decisões arquiteturais do Horalis
 
-Índice das ADRs reconstruídas a partir do código, do histórico do git e dos rastros em `contexto/`, `docs/ARQUITETURA.md` e `docs/postmortems/`. A data é a da decisão, não a da exportação dos rastros. O retrato do sistema em execução está no [HLD](../HLD.md), não neste índice: aqui há decisão substituída e decisão recusada.
+Índice das ADRs reconstruídas a partir do código, do histórico do git e dos rastros em `contexto/`, `docs/ARQUITETURA.md` e `docs/postmortems/`. A data é a da decisão, não a da exportação dos rastros. O retrato do sistema em execução está no [HLD](../HLD.md), não neste índice: aqui há decisão que já foi substituída.
 
 ## Linha do tempo
 
@@ -20,8 +20,7 @@
 | [ADR-012](ADR-012-sessoes-no-redis.md) | Sessão da equipe no Redis | Accepted | 2021-08-10 |
 | [ADR-013](ADR-013-criptografia-de-cpf-e-notas-clinicas.md) | Criptografia de campo no CPF e nas notas clínicas | Accepted | 2022-05-04 |
 | [ADR-014](ADR-014-tenant-id-com-escopo-global.md) | Schema único com tenant_id e escopo global | Accepted | 2022-05-20 |
-| [ADR-015](ADR-015-rejeicao-do-meilisearch-na-busca.md) | Não adotar Meilisearch na busca de pacientes | Rejected | 2023-06-06 |
-| [ADR-016](ADR-016-whatsapp-principal-com-fallback-sms.md) | WhatsApp como canal principal, com fallback para SMS | Accepted | 2023-09-12 |
+| [ADR-015](ADR-015-whatsapp-principal-com-fallback-sms.md) | WhatsApp como canal principal, com fallback para SMS | Accepted | 2023-09-12 |
 
 Decisões do mesmo dia seguem a ordem em que a conversa ou a ata as fechou: em 2019-04-02, a VPS está na seção de stack e o schema na seção de LGPD; em 2020-03-10, a interface vem antes do provedor de SMS; em 2021-02-17, o formato da API vem antes do Sanctum; em 2021-08-10, o anexo vem antes da sessão.
 
@@ -45,20 +44,19 @@ flowchart TD
   ADR012["ADR-012 Sessao Redis"]
   ADR013["ADR-013 Criptografia"]
   ADR014["ADR-014 tenant_id"]
-  ADR015["ADR-015 Meilisearch recusado"]
-  ADR016["ADR-016 WhatsApp"]
+  ADR015["ADR-015 WhatsApp"]
 
   ADR002 -->|superseded by| ADR010
   ADR003 -->|superseded by| ADR014
   ADR004 -->|superseded by| ADR005
-  ADR007 -->|amended by| ADR016
+  ADR007 -->|amended by| ADR015
   ADR014 -->|depends on| ADR013
   ADR001 -->|relates to| ADR008
   ADR008 -->|relates to| ADR009
   ADR005 -->|relates to| ADR006
   ADR005 -->|relates to| ADR012
   ADR006 -->|relates to| ADR007
-  ADR006 -->|relates to| ADR016
+  ADR006 -->|relates to| ADR015
   ADR010 -->|relates to| ADR011
   ADR010 -->|relates to| ADR012
   ADR011 -->|relates to| ADR012
@@ -84,8 +82,10 @@ A regra dos 3 Es pede as três coisas ao mesmo tempo: a decisão é estrutural (
 
 8. **Lista de espera.** Commit `7af58abf012b8f26dfcfed9a7c6414b28f8928ed` (2023-08-08) e o aviso no cancelamento em `3f249420ac7606110f1b7816dbcbea99f174ee0b` (2023-11-14). Falha em estrutural. É fluxo de negócio: a recepção anota quem quer um horário e, ao cancelar um agendamento, o sistema marca `avisado_em` e escreve um log. Não introduz um barramento, outro serviço nem uma política de integração. O comportamento vigente está no HLD para ninguém ler o nome do commit e supor uma mensagem ao paciente.
 
-9. **Remoção da classe de e-mail dos lembretes.** Commit `5b4aca3d6165cd03e1c2420f945091cd2bd2686f` (2023-12-05), arquivo `app/Lembretes/Canais/EmailCanal.php`. Falha em estrutural. Desde a [ADR-016](ADR-016-whatsapp-principal-com-fallback-sms.md) a lista vigente já era WhatsApp e SMS (`config/lembretes.php` no commit anterior a este). O commit apaga uma classe que essa lista não usava. Não há mensagem no Slack explicando a remoção. O Mailhog sai do compose em `9ca4b390d4fa54ec7d4b3d8eeb252802657e6fd9` (2024-06-11) pelo mesmo motivo: não restou canal de e-mail para observar.
+9. **Remoção da classe de e-mail dos lembretes.** Commit `5b4aca3d6165cd03e1c2420f945091cd2bd2686f` (2023-12-05), arquivo `app/Lembretes/Canais/EmailCanal.php`. Falha em estrutural. Desde a [ADR-015](ADR-015-whatsapp-principal-com-fallback-sms.md) a lista vigente já era WhatsApp e SMS (`config/lembretes.php` no commit anterior a este). O commit apaga uma classe que essa lista não usava. Não há mensagem no Slack explicando a remoção. O Mailhog sai do compose em `9ca4b390d4fa54ec7d4b3d8eeb252802657e6fd9` (2024-06-11) pelo mesmo motivo: não restou canal de e-mail para observar.
 
 10. **Sentry e log diário.** Sentry no commit `2bc64ae064287f55df5d36950b667cfa4c472758` (2019-09-10); log diário no commit `abd9fdd7917de0ea5ec16cd823e33fa7578395af` (2019-08-20), que só altera `.env.example`. Falha em estrutural. Os dois mexem em como a exceção ou a linha de log saem do processo. Não mudam tenancy, lembrete, API nem topologia, e não há alternativa discutida nas fontes. O que está no ar hoje (stderr no exemplo de ambiente, captura no handler, rota de saúde) fica na seção de observabilidade do HLD.
 
 11. **Contêiner de scheduler.** Commit `d93c79ba68e899bda630e253308c6f2448b2a726` (2021-06-15), só `docker-compose.yml`. Falha em estrutural. O comando agendado já existia desde 2019; a fila e o worker são a [ADR-005](ADR-005-fila-redis-e-worker-para-lembretes.md). Este commit acrescenta um processo no compose de desenvolvimento rodando `schedule:work`. Não há conversa nas fontes. O processo existe no HEAD, então entra no HLD e no C2, sem uma ADR de motivo que as fontes não têm.
+
+12. **Teste de busca com Laravel Scout e Meilisearch.** Conversa em `contexto/slack/geral.md` (9 de maio a 7 de junho de 2023). Entrada: `a08461fc0cb50af41cc54b34c174871369376799` e `0494bd3dd45e5b63bbc1907479ce7c6f4a39c626` (2023-05-16), `8629f57bfac93805951caaa655e00a959f5058b8` (2023-05-18). Saída, no mesmo dia 2023-06-06: `c99efbbac1a1724a64b197d73d141070b8cf849b`, `307e5646c83b09b9c5473f5ad69b03268945080b` e `a9de541185860b5e164fdb14b2c329185673d6e7`. Falha em estável. Rafael aceitou como teste de duas semanas. Em 6 de junho o teste foi revertido por completo: saem o Scout, o Meilisearch do compose e a busca nova. Não sobrou serviço, índice nem código. A busca do painel continua o `ilike` de `app/Http/Controllers/PacienteController.php`. Não é uma decisão que permanece no sistema.

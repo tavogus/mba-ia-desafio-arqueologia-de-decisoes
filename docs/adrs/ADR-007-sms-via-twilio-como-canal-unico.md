@@ -3,13 +3,13 @@
 - Status: Accepted
 - Date: 2020-03-10
 - Relates to: [ADR-006](ADR-006-interface-de-canal-de-lembrete.md)
-- Amended by: [ADR-016](ADR-016-whatsapp-principal-com-fallback-sms.md)
+- Amended by: [ADR-015](ADR-015-whatsapp-principal-com-fallback-sms.md)
 
 ## Contexto
 
 Na mesma conversa de 10 de março de 2020 em que a interface de canal foi decidida ([ADR-006](ADR-006-interface-de-canal-de-lembrete.md)), o time escolheu o canal que passaria a ser usado. Helena Duarte tinha ouvido de seis clínicas que o paciente não lia e-mail. A Odonto Vila Mariana mediu 22% de faltas em fevereiro. O pedido das clínicas era SMS; muitas também pediam WhatsApp.
 
-Esta decisão foi emendada em 2023, quando o WhatsApp passou a ser o canal principal e o SMS ficou de fallback ([ADR-016](ADR-016-whatsapp-principal-com-fallback-sms.md)). O Twilio não foi abandonado nessa emenda.
+Esta decisão foi emendada em 2023, quando o WhatsApp passou a ser o canal principal e o SMS ficou de fallback ([ADR-015](ADR-015-whatsapp-principal-com-fallback-sms.md)). O Twilio não foi abandonado nessa emenda.
 
 ## Opções consideradas
 

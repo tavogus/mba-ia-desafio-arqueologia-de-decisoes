@@ -24,12 +24,12 @@ O `docker-compose.yml` do HEAD sobe sete serviços, com tag fixa:
 | `redis` | `redis:7.2.16-alpine` | Fila, cache, lock e sessão |
 | `s3` | `adobe/s3mock:4.7.0` | API S3 local. Bucket inicial `horalis-anexos`, porta `9090` |
 
-Worker e scheduler só sobem depois que o `app` fica saudável (arquivo `/tmp/horalis-pronto`, criado ao fim do migrate e do seed). Não há Mailhog nem Meilisearch nesse compose. A busca por nome que chegou a usar Scout foi recusada ([ADR-015](adrs/ADR-015-rejeicao-do-meilisearch-na-busca.md)).
+Worker e scheduler só sobem depois que o `app` fica saudável (arquivo `/tmp/horalis-pronto`, criado ao fim do migrate e do seed). Não há Mailhog nem Meilisearch nesse compose. A busca por nome é `ilike` no Postgres.
 
 Fora do compose, o código fala com três sistemas quando a configuração não está no driver de log:
 
-- WhatsApp Cloud API, `https://graph.facebook.com`, template de lembrete ([ADR-016](adrs/ADR-016-whatsapp-principal-com-fallback-sms.md)).
-- Twilio, `https://api.twilio.com`, SMS de fallback ([ADR-007](adrs/ADR-007-sms-via-twilio-como-canal-unico.md), emendada pela ADR-016).
+- WhatsApp Cloud API, `https://graph.facebook.com`, template de lembrete ([ADR-015](adrs/ADR-015-whatsapp-principal-com-fallback-sms.md)).
+- Twilio, `https://api.twilio.com`, SMS de fallback ([ADR-007](adrs/ADR-007-sms-via-twilio-como-canal-unico.md), emendada pela ADR-015).
 - Sentry, pela integração do handler de exceção.
 
 O `.env.example` deixa os dois canais de lembrete em `log`. Nesse modo a fábrica embrulha o cliente real e não chama a rede. O valor de produção desses drivers não está no repositório.
@@ -47,7 +47,7 @@ Tudo abaixo roda na imagem PHP. HTTP só no contêiner `app`. Fila no `worker`. 
 - **Clínica da requisição.** `IdentificarTenant` lê o `tenant_id` do usuário já autenticado (equipe ou paciente) e guarda o tenant em `TenantContext`. `BelongsToTenant` põe um escopo global que filtra por esse id e preenche `tenant_id` na criação ([ADR-014](adrs/ADR-014-tenant-id-com-escopo-global.md)).
 - **Disponibilidade.** `app/Agenda/Disponibilidade.php` calcula horários livres e conflito. O painel e a API chamam o mesmo serviço.
 - **Anexos.** `app/Anexos/ArmazenamentoAnexos.php` grava no disco `s3` e devolve URL temporária de 10 minutos ([ADR-011](adrs/ADR-011-anexos-no-s3-com-url-temporaria.md)). O painel redireciona o navegador para essa URL. A API não devolve anexo.
-- **Lembretes.** `lembretes:enfileirar` a cada 10 minutos, com `withoutOverlapping`. Para cada clínica, no fuso dela, busca agendamentos `agendado` ou `confirmado` nas próximas 24 horas (`config/lembretes.php`), sem `lembrete_enviado_em`. Um lock no cache evita despachar o mesmo id de novo. O job `EnviarLembreteAgendamento` vai para a fila `notificacoes`. O canal é a interface `CanalLembrete` ([ADR-006](adrs/ADR-006-interface-de-canal-de-lembrete.md)), na ordem WhatsApp e depois SMS ([ADR-016](adrs/ADR-016-whatsapp-principal-com-fallback-sms.md)).
+- **Lembretes.** `lembretes:enfileirar` a cada 10 minutos, com `withoutOverlapping`. Para cada clínica, no fuso dela, busca agendamentos `agendado` ou `confirmado` nas próximas 24 horas (`config/lembretes.php`), sem `lembrete_enviado_em`. Um lock no cache evita despachar o mesmo id de novo. O job `EnviarLembreteAgendamento` vai para a fila `notificacoes`. O canal é a interface `CanalLembrete` ([ADR-006](adrs/ADR-006-interface-de-canal-de-lembrete.md)), na ordem WhatsApp e depois SMS ([ADR-015](adrs/ADR-015-whatsapp-principal-com-fallback-sms.md)).
 - **Lista de espera.** Tabela e tela no painel. Ao cancelar, o listener marca `avisado_em` nas entradas daquele dia e escreve no log. Não envia WhatsApp nem SMS.
 - **Criptografia.** Cast `encrypted` em `pacientes.cpf` e `agendamentos.notas_clinicas`. Busca de CPF por HMAC-SHA256 em `cpf_hash`, chave `CPF_HASH_KEY` ([ADR-013](adrs/ADR-013-criptografia-de-cpf-e-notas-clinicas.md)).
 
@@ -145,7 +145,7 @@ Não há réplica de leitura, fila fora do Redis, nem particionamento do Postgre
 
 5. **O "aviso" da lista de espera é um log.** O commit `3f249420ac7606110f1b7816dbcbea99f174ee0b` se chama aviso à lista de espera. O listener grava `avisado_em` e uma linha de log. O paciente não recebe mensagem por causa desse evento.
 
-6. **Busca por nome não tolera erro nem falta de acento.** Foi o motivo do teste com Meilisearch, recusado em 2023 ([ADR-015](adrs/ADR-015-rejeicao-do-meilisearch-na-busca.md)). O filtro vigente é `ilike`. As fontes não mostram um filtro melhor depois do revert.
+6. **Busca por nome não tolera erro nem falta de acento.** O filtro vigente é `ilike`. Em maio de 2023 houve um teste com Scout e Meilisearch, revertido em 6 de junho sem deixar código. Não é decisão vigente; o registro está no índice das ADRs, na lista do que não pediu ADR. As fontes não mostram um filtro melhor depois do revert.
 
 7. **Chaves de criptografia.** CPF e notas dependem da chave da aplicação; o hash do CPF depende de `CPF_HASH_KEY`. As fontes não descrevem rotação. Trocar a chave com dado já gravado não tem procedimento neste repositório. O `.env.example` traz uma `APP_KEY` e uma `CPF_HASH_KEY` fixas, marcadas para desenvolvimento. Não são segredo de produção, e também não podem ser reutilizadas fora desse ambiente: o hash do seed foi calculado com essa chave de CPF.
 
